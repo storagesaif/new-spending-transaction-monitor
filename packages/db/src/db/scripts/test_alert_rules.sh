@@ -22,7 +22,7 @@ BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
 # API Configuration
-API_BASE_URL="http://localhost:8000/api"
+API_BASE_URL="${API_BASE_URL:-http://localhost:8000/api}"
 JSON_DIR="json"
 
 # Auth Configuration
@@ -196,10 +196,12 @@ fi
 echo "============================================"
 
 # Check if API server is running
-echo -e "${YELLOW}📡 Checking API server availability...${NC}"
-if ! curl -s "http://localhost:8000/health/" > /dev/null; then
-    echo -e "${RED}❌ API server is not running at http://localhost:8000${NC}"
-    echo -e "${YELLOW}💡 Please start the API server first:${NC}"
+echo -e "${YELLOW}📡 Checking API server availability at ${API_BASE_URL}...${NC}"
+HEALTH_URL="${API_BASE_URL%/api}/health/"
+if ! curl -s -k "$HEALTH_URL" > /dev/null; then
+    echo -e "${RED}❌ API server is not running or accessible at ${HEALTH_URL}${NC}"
+    echo -e "${YELLOW}💡 Hint: If testing against OpenShift, check your Route and VPN connectivity.${NC}"
+    echo -e "${YELLOW}   If testing locally, please start the API server first:${NC}"
     echo "   cd packages/api && npm run dev"
     exit 1
 fi
