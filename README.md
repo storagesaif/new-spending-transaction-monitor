@@ -805,6 +805,21 @@ Now that you have the system running, you can dive deeper into specific componen
 - [deploy/OPENSHIFT_DEPLOYMENT.md](deploy/OPENSHIFT_DEPLOYMENT.md) - OpenShift deployment guide
 - [deploy/helm/](deploy/helm/) - Helm charts for Kubernetes deployment
 
+## IBM Test
+
+### Troubleshooting: Blank Transaction Window
+During OpenShift deployment, you may encounter an issue where the transaction window remains blank even for users with significant transaction history (e.g., Jessica Perez).
+
+#### 1. Cross-Route Connectivity
+In multi-route environments (where UI and API have different hostnames), the UI must use absolute URLs.
+**Fix**: Set `VITE_API_BASE_URL` in the `spending-monitor-secret` to the **absolute API Route URL** (e.g., `https://api-route.../api`).
+
+#### 2. Authentication Issuer Mismatch
+If the API rejects tokens with a `401 Unauthorized` and logs mention an "Invalid Issuer", it is likely due to the browser using cached tokens from a local environment (`localhost:8080`).
+**Resolution**:
+- Ensure `VITE_KEYCLOAK_URL` points to the remote Keycloak Route.
+- **Critical**: Open the application in an **Incognito/Private window** to force a fresh login with the correct remote issuer.
+
 ---
 
 ## Tags
