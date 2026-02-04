@@ -10,11 +10,8 @@ export const settingsService = {
    * Returns current SMTP config without sensitive data
    */
   async getSmtpSettings(): Promise<SMTPConfig> {
-    const response = await apiClient.fetch('/api/settings/smtp');
-    if (!response.ok) {
-      throw new Error('Failed to fetch SMTP settings');
-    }
-    return response.json();
+    const response = await apiClient.get<SMTPConfig>('/settings/smtp');
+    return response.data;
   },
 
   /**
@@ -22,11 +19,8 @@ export const settingsService = {
    * Returns user's SMS preferences and Twilio configuration status
    */
   async getSmsSettings(): Promise<SMSSettings> {
-    const response = await apiClient.fetch('/api/settings/sms');
-    if (!response.ok) {
-      throw new Error('Failed to fetch SMS settings');
-    }
-    return response.json();
+    const response = await apiClient.get<SMSSettings>('/settings/sms');
+    return response.data;
   },
 
   /**
@@ -35,19 +29,7 @@ export const settingsService = {
    * @returns Updated SMS settings
    */
   async updateSmsSettings(settings: SMSSettingsUpdate): Promise<SMSSettings> {
-    const response = await apiClient.fetch('/api/settings/sms', {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(settings),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Failed to update SMS settings: ${errorText}`);
-    }
-
-    return response.json();
+    const response = await apiClient.put<SMSSettings>('/settings/sms', settings);
+    return response.data;
   },
 };

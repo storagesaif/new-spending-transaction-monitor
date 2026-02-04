@@ -9,16 +9,8 @@ export const alertRecommendationService = {
   // Get alert recommendations
   async getAlertRecommendations(): Promise<AlertRecommendationsResponse> {
     try {
-      const response = await apiClient.fetch('/api/alerts/recommendations');
-
-      if (!response.ok) {
-        throw new Error(
-          `Failed to fetch alert recommendations: ${response.status} ${response.statusText}`,
-        );
-      }
-
-      const recommendations = await response.json();
-      return recommendations;
+      const response = await apiClient.get<AlertRecommendationsResponse>('/alerts/recommendations');
+      return response.data;
     } catch (error) {
       console.error('Error fetching alert recommendations:', error);
       throw new Error(
@@ -44,25 +36,11 @@ export const alertRecommendationService = {
     };
   }> {
     try {
-      const response = await apiClient.fetch(
-        '/api/alerts/recommendations/create-rule',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(recommendation),
-        },
+      const response = await apiClient.post<any>(
+        '/alerts/recommendations/create-rule',
+        recommendation,
       );
-
-      if (!response.ok) {
-        throw new Error(
-          `Failed to create rule from recommendation: ${response.status} ${response.statusText}`,
-        );
-      }
-
-      const result = await response.json();
-      return result;
+      return response.data;
     } catch (error) {
       console.error('Error creating rule from recommendation:', error);
       throw new Error(

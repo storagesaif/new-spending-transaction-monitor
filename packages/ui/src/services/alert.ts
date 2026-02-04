@@ -14,12 +14,8 @@ import { apiClient } from './apiClient';
 
 export class AlertService {
   static async getAlerts(): Promise<Alert[]> {
-    const response = await apiClient.fetch('/api/alerts/notifications');
-    if (!response.ok) {
-      throw new Error('Failed to fetch alerts');
-    }
-
-    const notifications = await response.json();
+    const response = await apiClient.get<ApiNotificationResponse[]>('/alerts/notifications');
+    const notifications = response.data;
 
     // Transform API data to match UI schema
     return notifications.map((notification: ApiNotificationResponse) => ({
@@ -39,12 +35,8 @@ export class AlertService {
   }
 
   static async getAlertRules(): Promise<AlertRule[]> {
-    const response = await apiClient.fetch('/api/alerts/rules');
-    if (!response.ok) {
-      throw new Error('Failed to fetch alert rules');
-    }
-
-    const rules = await response.json();
+    const response = await apiClient.get<ApiAlertRuleResponse[]>('/alerts/rules');
+    const rules = response.data;
 
     // Transform API data to match UI schema
     return rules.map((rule: ApiAlertRuleResponse) => ({
@@ -68,21 +60,17 @@ export class AlertService {
     similarity_result?: SimilarityResult;
     valid_sql?: boolean;
   }> {
-    const response = await apiClient.fetch('/api/alerts/rules/validate', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ natural_language_query: rule }),
-    });
+    const response = await apiClient.post<{
+      status: 'valid' | 'warning' | 'invalid' | 'error';
+      message: string;
+      alert_rule?: AlertRuleData;
+      sql_query?: string;
+      sql_description?: string;
+      similarity_result?: SimilarityResult;
+      valid_sql?: boolean;
+    }>('/alerts/rules/validate', { natural_language_query: rule });
 
-    if (!response.ok) {
-      throw new Error(
-        `Failed to validate alert rule: ${response.status} ${response.statusText}`,
-      );
-    }
-
-    return response.json();
+    return response.data;
   }
 
   static async createAlertRuleFromValidation(validationResult: {
@@ -90,21 +78,8 @@ export class AlertService {
     sql_query: string;
     natural_language_query: string;
   }): Promise<AlertRule> {
-    const response = await apiClient.fetch('/api/alerts/rules', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(validationResult),
-    });
-
-    if (!response.ok) {
-      throw new Error(
-        `Failed to create alert rule: ${response.status} ${response.statusText}`,
-      );
-    }
-
-    const apiRule = await response.json();
+    const response = await apiClient.post<any>('/alerts/rules', validationResult);
+    const apiRule = response.data;
 
     // Transform API response to match UI schema
     return {
@@ -121,21 +96,8 @@ export class AlertService {
   }
 
   static async createAlertRule(rule: string): Promise<AlertRule> {
-    const response = await apiClient.fetch('/api/alerts/rules', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ natural_language_query: rule }),
-    });
-
-    if (!response.ok) {
-      throw new Error(
-        `Failed to create alert rule: ${response.status} ${response.statusText}`,
-      );
-    }
-
-    const apiRule = await response.json();
+    const response = await apiClient.post<any>('/alerts/rules', { natural_language_query: rule });
+    const apiRule = response.data;
 
     // Transform API response to match UI schema
     return {
@@ -162,21 +124,8 @@ export class AlertService {
     const newIsActive = currentRule.status !== 'active';
 
     // Make API call to update the rule
-    const response = await apiClient.fetch(`/api/alerts/rules/${id}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ is_active: newIsActive }),
-    });
-
-    if (!response.ok) {
-      throw new Error(
-        `Failed to toggle alert rule: ${response.status} ${response.statusText}`,
-      );
-    }
-
-    const updatedApiRule = await response.json();
+    const response = await apiClient.put<any>(`/alerts/rules/${id}`, { is_active: newIsActive });
+    const updatedApiRule = response.data;
 
     // Transform API response to match UI schema
     return {
@@ -192,24 +141,11 @@ export class AlertService {
   }
 
   static async deleteAlertRule(id: string): Promise<void> {
-    const response = await apiClient.fetch(`/api/alerts/rules/${id}`, {
-      method: 'DELETE',
-    });
-
-    if (!response.ok) {
-      throw new Error(
-        `Failed to delete alert rule: ${response.status} ${response.statusText}`,
-      );
-    }
+    await apiClient.delete(`/alerts/rules/${id}`);
   }
 
   static async getAlertRuleHistory(ruleId: string): Promise<AlertTriggerHistory[]> {
-    const response = await apiClient.fetch(`/api/alerts/rules/${ruleId}/notifications`);
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch alert history');
-    }
-
-    return response.json();
+    const response = await apiClient.get<AlertTriggerHistory[]>(`/alerts/rules/${ruleId}/notifications`);
+    return response.data;
   }
 }

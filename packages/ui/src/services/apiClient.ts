@@ -228,9 +228,10 @@ export class ApiClient {
     url: string,
     options: globalThis.RequestInit = {},
   ): Promise<globalThis.Response> {
+    const fullUrl = url.startsWith('http') ? url : `${this.baseUrl}${url}`;
     const headers = this.createHeaders(options.headers as Record<string, string>);
 
-    return fetch(url, {
+    return fetch(fullUrl, {
       ...options,
       headers,
     });

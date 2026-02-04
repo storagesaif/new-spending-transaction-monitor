@@ -31,12 +31,8 @@ export class TransactionService {
     page: number;
     totalPages: number;
   }> {
-    const response = await apiClient.fetch('/api/transactions/');
-    if (!response.ok) {
-      throw new Error('Failed to fetch transactions');
-    }
-
-    const allTransactions = await response.json();
+    const response = await apiClient.get<ApiTransactionResponse[]>('/transactions/');
+    const allTransactions = response.data;
 
     // Transform API data to match UI schema
     const transformedTransactions: Transaction[] = allTransactions.map(
@@ -88,38 +84,37 @@ export class TransactionService {
    * Get transaction by ID
    */
   static async getTransactionById(id: string): Promise<Transaction | null> {
-    const response = await apiClient.fetch(`/api/transactions/${id}`);
-    if (!response.ok) {
-      if (response.status === 404) return null;
-      throw new Error('Failed to fetch transaction');
+    try {
+      const response = await apiClient.get<ApiTransactionResponse>(`/transactions/${id}`);
+      const tx = response.data;
+
+      // Transform API data to match UI schema
+      return {
+        id: tx.id,
+        user_id: tx.user_id,
+        credit_card_num: '1234', // Default since not in API response
+        amount: tx.amount,
+        currency: tx.currency,
+        description: tx.description,
+        merchant_name: tx.merchant_name,
+        merchant_category: tx.merchant_category,
+        transaction_date: tx.transaction_date,
+        transaction_type: tx.transaction_type as (typeof TRANSACTION_TYPES)[number],
+        status: tx.status as (typeof TRANSACTION_STATUSES)[number],
+        merchant_city: tx.merchant_city || undefined,
+        merchant_state: tx.merchant_state || undefined,
+        merchant_country: tx.merchant_country || undefined,
+        merchant_zipcode: tx.merchant_zipcode || undefined,
+        merchant_latitude: tx.merchant_latitude || undefined,
+        merchant_longitude: tx.merchant_longitude || undefined,
+        authorization_code: tx.authorization_code || undefined,
+        trans_num: tx.trans_num || undefined,
+        created_at: new Date().toISOString(), // Default since not in API response
+        updated_at: new Date().toISOString(), // Default since not in API response
+      };
+    } catch (error) {
+      return null;
     }
-
-    const tx = await response.json();
-
-    // Transform API data to match UI schema
-    return {
-      id: tx.id,
-      user_id: tx.user_id,
-      credit_card_num: '1234', // Default since not in API response
-      amount: tx.amount,
-      currency: tx.currency,
-      description: tx.description,
-      merchant_name: tx.merchant_name,
-      merchant_category: tx.merchant_category,
-      transaction_date: tx.transaction_date,
-      transaction_type: tx.transaction_type as (typeof TRANSACTION_TYPES)[number],
-      status: tx.status as (typeof TRANSACTION_STATUSES)[number],
-      merchant_city: tx.merchant_city || undefined,
-      merchant_state: tx.merchant_state || undefined,
-      merchant_country: tx.merchant_country || undefined,
-      merchant_zipcode: tx.merchant_zipcode || undefined,
-      merchant_latitude: tx.merchant_latitude || undefined,
-      merchant_longitude: tx.merchant_longitude || undefined,
-      authorization_code: tx.authorization_code || undefined,
-      trans_num: tx.trans_num || undefined,
-      created_at: new Date().toISOString(), // Default since not in API response
-      updated_at: new Date().toISOString(), // Default since not in API response
-    };
   }
 
   /**
